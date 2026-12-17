@@ -1,0 +1,32 @@
+name: Build subapp release
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  release:
+    runs-on: liudemo-platform
+    container:
+      image: liudemo-platform-ci:2026.12.11.1
+    steps:
+      - name: Checkout tagged commit
+        uses: https://gitee.com/baleliu/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Build and verify release files
+        id: build
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          test "$GITHUB_REF" = "refs/tags/v$version"
+          printf '%s\n' "version=$version" >> "$GITHUB_OUTPUT"
+          npm ci
+          npm test
+          npm run package
+          npm run verify
+      - name: Store verified release files
+        uses: https://gitee.com/baleliu/upload-artifact@c6a3b2bd78b3985e4b2f15397fec357f0fd808de # v3.2.2-node20
+        with:
+          name: subapp-${{ github.ref_name }}
+          path: release/${{ steps.build.outputs.version }}/
+          if-no-files-found: error

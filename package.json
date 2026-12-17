@@ -1,0 +1,54 @@
+{
+  "name": "vps-status",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "查看搬瓦工 VPS 当月流量用量、剩余配额与重置倒计时。",
+  "subapp": {
+    "displayName": "VPS 流量状态",
+    "loginRequired": true,
+    "multiInstance": true,
+    "configSchema": {
+      "fields": [
+        {
+          "key": "api_url",
+          "type": "secret_url",
+          "label": "搬瓦工 API 地址",
+          "required": true,
+          "placeholder": "https://api.64clouds.com/v1/getServiceInfo?veid=...&api_key=...",
+          "help": "仅允许 https://api.64clouds.com/v1/getServiceInfo，且必须包含 veid 与 api_key 参数。",
+          "allowedOrigin": "https://api.64clouds.com",
+          "allowedPath": "/v1/getServiceInfo",
+          "requiredQueryParams": ["veid", "api_key"],
+          "summaryQueryParams": ["veid"]
+        }
+      ]
+    },
+    "proxyEndpoints": {
+      "service-info": {
+        "method": "GET",
+        "urlFromField": "api_url",
+        "cacheSeconds": 60,
+        "timeoutMs": 10000
+      }
+    }
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "dev": "npm run build && node local/dev-server.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test:unit": "node --test tests/*.test.mjs",
+    "test:release": "python3 -m unittest discover -s scripts -p 'test_*.py'",
+    "test": "npm run test:unit && npm run test:release",
+    "package": "npm run build && python3 scripts/package.py",
+    "verify": "python3 scripts/verify.py"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.1",
+    "typescript": "5.9.3",
+    "vite": "8.2.2"
+  }
+}
